@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 (not released yet)
+
+- Nether size setting on the World Wrap tab and in the server config. Auto keeps portals lined up,
+  including when another mod or data pack changes the portal scale (such as 1:1 Nether mods). Custom
+  lets you pick the size, and portals follow it: a Nether as big as the Overworld is 1:1. Existing worlds keep the Nether size they were made with.
+- Portals that lead past the edge of a wrapped dimension come out inside it, at the same portal each time.
+
 ## 0.1.0-alpha (Minecraft 1.21.1, Fabric + NeoForge)
 
 First release.

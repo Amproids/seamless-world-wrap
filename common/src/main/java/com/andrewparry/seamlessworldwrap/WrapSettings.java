@@ -10,6 +10,9 @@ package com.andrewparry.seamlessworldwrap;
 public record WrapSettings(boolean wrapsX, boolean wrapsZ, int widthChunks, int heightChunks, int blendWidth) {
 
     public static final int MIN_CHUNKS = 1;
+    /** As wide as Minecraft's own world border allows (60 million blocks). */
+    private static final int MAX_CHUNKS = 3_750_000;
+    private static final double VANILLA_NETHER_SCALE = 8;
 
     public WrapSettings {
         if (!wrapsX && !wrapsZ) {
@@ -29,9 +32,21 @@ public record WrapSettings(boolean wrapsX, boolean wrapsZ, int widthChunks, int 
         return new WrapSettings(wrapsX, wrapsZ, widthChunks, heightChunks, blend);
     }
 
-    /** The Nether: 1/8 the size, so portals line up with the Overworld (never below the minimum). */
+    /** The Nether at the vanilla portal scale: 1/8 the size. */
     public WrapSettings nether() {
-        return of(wrapsX, wrapsZ, Math.max(MIN_CHUNKS, widthChunks / 8), Math.max(MIN_CHUNKS, heightChunks / 8));
+        return nether(VANILLA_NETHER_SCALE);
+    }
+
+    /**
+     * The Nether sized so portals line up with this Overworld, for a Nether where one block counts
+     * as {@code portalScale} Overworld blocks (rounded down to whole chunks, never below the minimum).
+     */
+    public WrapSettings nether(double portalScale) {
+        return of(wrapsX, wrapsZ, scaled(widthChunks, portalScale), scaled(heightChunks, portalScale));
+    }
+
+    private static int scaled(int chunks, double portalScale) {
+        return (int) Math.max(MIN_CHUNKS, Math.min(MAX_CHUNKS, chunks / portalScale));
     }
 
     public int width() {

@@ -55,7 +55,7 @@ public final class WorldWrapState {
      * @param worldDir  the world's folder
      * @param brandNew  true if the world has no saved data yet
      */
-    /** Works out anything a brand-new world needs from its seed (Start in a Forest). */
+    /** Works out anything a brand-new world needs from its seed and dimensions (Start in a Forest, Nether size). */
     @FunctionalInterface
     public interface NewWorldSetup {
         WorldWrapOptions finish(WorldWrapOptions chosen);

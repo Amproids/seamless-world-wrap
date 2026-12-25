@@ -11,33 +11,39 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * A world's wrap choices, chosen when the world is created and saved with it. The Nether always
- * follows the Overworld at 1/8 size; the End has its own settings (by default the same as the
- * Overworld). Null means that dimension doesn't wrap.
+ * A world's wrap choices, chosen when the world is created and saved with it. Null means that
+ * dimension doesn't wrap, except for the Nether: it wraps whenever the Overworld does, and null
+ * means its size is still to be worked out from the portal scale (see {@link #withNether}). The End
+ * has its own settings (by default the same as the Overworld).
  */
-public record WorldWrapOptions(@Nullable WrapSettings overworld, @Nullable WrapSettings end,
-                               boolean startInForest, int terrainOffsetX, int terrainOffsetZ) {
+public record WorldWrapOptions(@Nullable WrapSettings overworld, @Nullable WrapSettings nether,
+                               @Nullable WrapSettings end, boolean startInForest, int terrainOffsetX, int terrainOffsetZ) {
 
-    public static final WorldWrapOptions NONE = new WorldWrapOptions(null, null, false, 0, 0);
+    public static final WorldWrapOptions NONE = new WorldWrapOptions(null, null, null, false, 0, 0);
 
-    public WorldWrapOptions(@Nullable WrapSettings overworld, @Nullable WrapSettings end, boolean startInForest) {
-        this(overworld, end, startInForest, 0, 0);
+    public WorldWrapOptions(@Nullable WrapSettings overworld, @Nullable WrapSettings nether,
+                            @Nullable WrapSettings end, boolean startInForest) {
+        this(overworld, nether, end, startInForest, 0, 0);
     }
 
     public WorldWrapOptions withTerrainOffset(int x, int z) {
-        return new WorldWrapOptions(overworld, end, startInForest, x, z);
+        return new WorldWrapOptions(overworld, nether, end, startInForest, x, z);
+    }
+
+    public WorldWrapOptions withNether(WrapSettings nether) {
+        return new WorldWrapOptions(overworld, nether, end, startInForest, terrainOffsetX, terrainOffsetZ);
     }
 
     public static WorldWrapOptions defaults() {
         WrapSettings overworld = WrapSettings.of(true, true, 64, 64);
-        return new WorldWrapOptions(overworld, overworld, true);
+        return new WorldWrapOptions(overworld, null, overworld, true);
     }
 
     public Map<ResourceKey<Level>, WrapSettings> byDimension() {
         Map<ResourceKey<Level>, WrapSettings> map = new HashMap<>();
         if (overworld != null) {
             map.put(Level.OVERWORLD, overworld);
-            map.put(Level.NETHER, overworld.nether());
+            map.put(Level.NETHER, nether != null ? nether : overworld.nether());
         }
         if (end != null) {
             map.put(Level.END, end);
@@ -49,6 +55,7 @@ public record WorldWrapOptions(@Nullable WrapSettings overworld, @Nullable WrapS
         JsonObject json = new JsonObject();
         json.addProperty("version", 1);
         json.add("overworld", settingsToJson(overworld));
+        json.add("nether", settingsToJson(nether));
         json.add("end", settingsToJson(end));
         json.addProperty("startInForest", startInForest);
         json.addProperty("terrainOffsetX", terrainOffsetX);
@@ -57,7 +64,9 @@ public record WorldWrapOptions(@Nullable WrapSettings overworld, @Nullable WrapS
     }
 
     public static WorldWrapOptions fromJson(JsonObject json) {
-        return new WorldWrapOptions(settingsFromJson(json.get("overworld")), settingsFromJson(json.get("end")),
+        // Worlds made before 0.2.0 have no "nether" entry: null keeps them at the 1/8 they were made with.
+        return new WorldWrapOptions(settingsFromJson(json.get("overworld")), settingsFromJson(json.get("nether")),
+                settingsFromJson(json.get("end")),
                 json.has("startInForest") && json.get("startInForest").getAsBoolean(),
                 json.has("terrainOffsetX") ? json.get("terrainOffsetX").getAsInt() : 0,
                 json.has("terrainOffsetZ") ? json.get("terrainOffsetZ").getAsInt() : 0);

@@ -39,3 +39,6 @@ then other Minecraft versions.
   the mirroring (see PLAN.md).
 - Show the real (wrapped) position somewhere for players.
 - `/worldwrap map` is a dev tool; maybe a nicer in-game map of the whole planet.
+- Separate mod: Nether portals that remember their partner, so you always come back to the one you
+  left. Not part of world wrapping. Here we keep Minecraft's own search distance (128 blocks in the
+  Overworld, 16 in the Nether) at every Nether size.

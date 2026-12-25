@@ -37,7 +37,14 @@ public final class WrapConfig {
                 case "custom" -> settings(props, "end.", overworld);
                 default -> overworld;
             };
-            return new WorldWrapOptions(overworld, end, bool(props, "startInForest", true));
+            WrapSettings nether = null; // auto
+            if (overworld != null && props.getProperty("nether", "auto").trim().equalsIgnoreCase("custom")) {
+                WrapSettings auto = overworld.nether();
+                nether = WrapSettings.of(overworld.wrapsX(), overworld.wrapsZ(),
+                        integer(props, "nether.widthChunks", auto.widthChunks()),
+                        integer(props, "nether.lengthChunks", auto.heightChunks()));
+            }
+            return new WorldWrapOptions(overworld, nether, end, bool(props, "startInForest", true));
         } catch (IllegalArgumentException e) {
             SeamlessWorldWrap.LOG.error("Invalid {} ({}), using defaults", file, e.getMessage());
             return WorldWrapOptions.defaults();
@@ -82,7 +89,6 @@ public final class WrapConfig {
                         # changes existing worlds. Worlds made before the mod was installed don't wrap.
                         #
                         # Sizes are in chunks (16 blocks), at least 1. The world is centered on 0,0.
-                        # The Nether always wraps at 1/8 of the Overworld size so portals line up.
                         wrapEastWest=true
                         wrapNorthSouth=true
                         widthChunks=64
@@ -91,6 +97,14 @@ public final class WrapConfig {
                         blendWidth=auto
                         # Move the terrain so the world's center is a forest on dry land.
                         startInForest=true
+
+                        # The Nether wraps in the same directions as the Overworld. Its size: auto (portals
+                        # line up: 1/8 of the Overworld, or whatever fits if another mod or data pack
+                        # changes the portal scale) or custom (nether.* below). With a custom size,
+                        # portals follow the sizes: a Nether as big as the Overworld is 1:1.
+                        nether=auto
+                        #nether.widthChunks=64
+                        #nether.lengthChunks=64
 
                         # The End: same (as the Overworld), custom (end.* below), or off.
                         end=same

@@ -3,6 +3,7 @@ package com.andrewparry.seamlessworldwrap.mixin.server;
 import com.andrewparry.seamlessworldwrap.WorldWrapState;
 import com.andrewparry.seamlessworldwrap.WrapSettings;
 import com.andrewparry.seamlessworldwrap.worldgen.ForestFinder;
+import com.andrewparry.seamlessworldwrap.worldgen.PortalScale;
 import com.andrewparry.seamlessworldwrap.wrap.SeamWrap;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -34,6 +35,9 @@ public abstract class MinecraftServerMixin {
         boolean brandNew = !Files.exists(storageSource.getLevelPath(LevelResource.LEVEL_DATA_FILE));
         MinecraftServer server = (MinecraftServer) (Object) this;
         WorldWrapState.load(storageSource.getLevelPath(LevelResource.ROOT), brandNew, chosen -> {
+            if (chosen.nether() == null) {
+                chosen = chosen.withNether(chosen.overworld().nether(PortalScale.find(server.registryAccess())));
+            }
             if (!chosen.startInForest()) {
                 return chosen;
             }

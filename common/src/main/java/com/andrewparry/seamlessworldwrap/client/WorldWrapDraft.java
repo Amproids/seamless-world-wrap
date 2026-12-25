@@ -21,6 +21,20 @@ public final class WorldWrapDraft {
         }
     }
 
+    public enum NetherMode {
+        AUTO("auto"), CUSTOM("custom");
+
+        private final String key;
+
+        NetherMode(String key) {
+            this.key = key;
+        }
+
+        public Component label() {
+            return Component.translatable("seamless_world_wrap.nether_mode." + key);
+        }
+    }
+
     public static final class Axes {
         public boolean wrapsX = true;
         public boolean wrapsZ = true;
@@ -36,6 +50,10 @@ public final class WorldWrapDraft {
 
     public final Axes overworld = new Axes();
     public final Axes end = new Axes();
+    /** The Nether wraps in the Overworld's directions, so only its size can be chosen. */
+    public NetherMode netherMode = NetherMode.AUTO;
+    public int netherWidthChunks = 64;
+    public int netherLengthChunks = 64;
     public EndMode endMode = EndMode.SAME;
     public boolean startInForest = true;
 
@@ -54,6 +72,9 @@ public final class WorldWrapDraft {
             case CUSTOM -> end.toSettings();
             case OFF -> null;
         };
-        return new WorldWrapOptions(overworldSettings, endSettings, startInForest);
+        WrapSettings netherSettings = overworldSettings != null && netherMode == NetherMode.CUSTOM
+                ? WrapSettings.of(overworld.wrapsX, overworld.wrapsZ, netherWidthChunks, netherLengthChunks)
+                : null;
+        return new WorldWrapOptions(overworldSettings, netherSettings, endSettings, startInForest);
     }
 }
