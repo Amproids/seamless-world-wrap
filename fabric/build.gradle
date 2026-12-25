@@ -31,6 +31,29 @@ repositories {
     }
 }
 
+// Automated tests (GameTest): shared code in common/src/gametest, never part of the release jar.
+sourceSets {
+    gametest {
+        java.srcDir project(':common').file('src/gametest/java')
+        resources.srcDir project(':common').file('src/gametest/resources')
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
+}
+
+// Every run starts from a new world made with the test settings.
+tasks.register('prepareGametest') {
+    def dir = file('runs/gametest')
+    def config = project(':common').file('src/gametest/config')
+    doLast {
+        delete dir
+        copy {
+            from config
+            into new File(dir, 'config')
+        }
+    }
+}
+
 loom {
     def aw = project(':common').file("src/main/resources/${mod_id}.accesswidener")
     if (aw.exists()) {
@@ -52,5 +75,17 @@ loom {
             ideConfigGenerated(true)
             runDir('runs/server')
         }
+        gametest {
+            server()
+            setConfigName('Fabric Game Tests')
+            ideConfigGenerated(true)
+            source(sourceSets.gametest)
+            vmArg('-Dfabric-api.gametest')
+            runDir('runs/gametest')
+        }
     }
+}
+
+tasks.named('runGametest') {
+    dependsOn('prepareGametest')
 }

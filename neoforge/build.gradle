@@ -3,6 +3,29 @@ plugins {
     id 'net.neoforged.moddev'
 }
 
+// Automated tests (GameTest): shared code in common/src/gametest, never part of the release jar.
+sourceSets {
+    gametest {
+        java.srcDir project(':common').file('src/gametest/java')
+        resources.srcDir project(':common').file('src/gametest/resources')
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
+}
+
+// Every run starts from a new world made with the test settings.
+tasks.register('prepareGametest') {
+    def dir = file('runs/gametest')
+    def config = project(':common').file('src/gametest/config')
+    doLast {
+        delete dir
+        copy {
+            from config
+            into new File(dir, 'config')
+        }
+    }
+}
+
 neoForge {
     version = neoforge_version
     // Automatically enable neoforge AccessTransformers if the file exists
@@ -14,9 +37,17 @@ neoForge {
         minecraftVersion = parchment_minecraft
         mappingsVersion = parchment_version
     }
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+        "${mod_id}_test" {
+            sourceSet sourceSets.gametest
+        }
+    }
     runs {
         configureEach {
-            systemProperty('neoforge.enabledGameTestNamespaces', mod_id)
+            loadedMods = [mods."${mod_id}"]
             ideName = "NeoForge ${it.name.capitalize()} (${project.path})" // Unify the run config names with fabric
         }
         client {
@@ -33,10 +64,12 @@ neoForge {
         server {
             server()
         }
-    }
-    mods {
-        "${mod_id}" {
-            sourceSet sourceSets.main
+        gameTestServer {
+            type = 'gameTestServer'
+            sourceSet = sourceSets.gametest
+            gameDirectory = file('runs/gametest')
+            systemProperty('neoforge.enabledGameTestNamespaces', "${mod_id}_test")
+            loadedMods = [mods."${mod_id}", mods."${mod_id}_test"]
         }
     }
 }
@@ -59,4 +92,8 @@ dependencies {
     // Dev-only: live maps for checking the seam in game. Not a dependency of the mod.
     runtimeOnly "maven.modrinth:xaeros-minimap:${xaeros_minimap_neoforge_version}"
     runtimeOnly "maven.modrinth:xaeros-world-map:${xaeros_world_map_neoforge_version}"
+}
+
+tasks.named('runGameTestServer') {
+    dependsOn('prepareGametest')
 }

@@ -1,0 +1,18 @@
+{
+    "schemaVersion": 1,
+    "id": "seamless_world_wrap_test",
+    "version": "1.0.0",
+    "name": "Seamless World Wrap tests",
+    "environment": "*",
+    "entrypoints": {
+        "fabric-gametest": [
+            "com.andrewparry.seamlessworldwrap.gametest.FabricWrapGameTests"
+        ]
+    },
+    "mixins": [
+        "seamless_world_wrap_test.mixins.json"
+    ],
+    "depends": {
+        "seamless_world_wrap": "*"
+    }
+}
