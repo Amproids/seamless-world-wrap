@@ -3,12 +3,22 @@ package com.andrewparry.seamlessworldwrap.wrap;
 import com.andrewparry.seamlessworldwrap.WorldWrapState;
 import com.andrewparry.seamlessworldwrap.WrapSettings;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.ChunkPos;
 import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.function.Function;
 
 /**
  * Coordinate helpers for wrapped (server-side) levels.
@@ -62,6 +72,24 @@ public final class SeamWrap {
         return wx == pos.x && wz == pos.z ? pos : new ChunkPos(wx, wz);
     }
 
+    /** For packed block positions ({@link BlockPos#asLong}). */
+    public static long canonicalBlock(WrapSettings wrap, long pos) {
+        int x = BlockPos.getX(pos);
+        int z = BlockPos.getZ(pos);
+        int wx = wrap.wrapX(x);
+        int wz = wrap.wrapZ(z);
+        return wx == x && wz == z ? pos : BlockPos.asLong(wx, BlockPos.getY(pos), wz);
+    }
+
+    /** For packed section positions ({@link SectionPos#asLong}). */
+    public static long canonicalSection(WrapSettings wrap, long section) {
+        int x = SectionPos.x(section);
+        int z = SectionPos.z(section);
+        int wx = wrap.wrapChunkX(x);
+        int wz = wrap.wrapChunkZ(z);
+        return wx == x && wz == z ? section : SectionPos.asLong(wx, SectionPos.y(section), wz);
+    }
+
     /** The eight one-world-size shifts {dx, dz} to neighboring copies (fewer if an axis doesn't wrap). */
     public static java.util.List<int[]> aliasShifts(WrapSettings wrap) {
         int[] xs = wrap.wrapsX() ? new int[]{0, wrap.width(), -wrap.width()} : new int[]{0};
@@ -94,5 +122,106 @@ public final class SeamWrap {
 
     public static double deltaZ(WrapSettings wrap, double from, double to) {
         return to + shiftZ(wrap, to, from) - from;
+    }
+
+    /** {@code x} moved to its copy nearest {@code self}; unchanged where the world doesn't wrap. */
+    public static double nearX(Entity self, double x) {
+        // No world is narrower than 16 blocks, so anything this close is already the nearest copy.
+        if (Math.abs(x - self.getX()) <= 8) {
+            return x;
+        }
+        WrapSettings wrap = of(self.level());
+        return wrap == null ? x : x + shiftX(wrap, x, self.getX());
+    }
+
+    /** Same as {@link #nearX} for Z. */
+    public static double nearZ(Entity self, double z) {
+        if (Math.abs(z - self.getZ()) <= 8) {
+            return z;
+        }
+        WrapSettings wrap = of(self.level());
+        return wrap == null ? z : z + shiftZ(wrap, z, self.getZ());
+    }
+
+    public static Vec3 near(Entity self, Vec3 pos) {
+        double x = nearX(self, pos.x);
+        double z = nearZ(self, pos.z);
+        return x == pos.x && z == pos.z ? pos : new Vec3(x, pos.y, z);
+    }
+
+    public static BlockPos near(Entity self, BlockPos pos) {
+        int x = (int) nearX(self, pos.getX());
+        int z = (int) nearZ(self, pos.getZ());
+        return x == pos.getX() && z == pos.getZ() ? pos : new BlockPos(x, pos.getY(), z);
+    }
+
+    /** {@code box} moved to its copy nearest {@code self}. */
+    public static AABB near(Entity self, AABB box) {
+        double x = (box.minX + box.maxX) / 2;
+        double z = (box.minZ + box.maxZ) / 2;
+        double dx = nearX(self, x) - x;
+        double dz = nearZ(self, z) - z;
+        return dx == 0 && dz == 0 ? box : box.move(dx, 0, dz);
+    }
+
+    /** {@code pos} moved to its copy nearest (x, z). */
+    public static Vec3 near(Level level, Vec3 pos, double x, double z) {
+        WrapSettings wrap = of(level);
+        return wrap == null ? pos : pos.add(shiftX(wrap, pos.x, x), 0, shiftZ(wrap, pos.z, z));
+    }
+
+    public static BlockPos near(Level level, BlockPos pos, double x, double z) {
+        WrapSettings wrap = of(level);
+        return wrap == null ? pos : pos.offset(shiftX(wrap, pos.getX(), x), 0, shiftZ(wrap, pos.getZ(), z));
+    }
+
+    public static double distSqr(WrapSettings wrap, BlockPos a, BlockPos b) {
+        double dx = deltaX(wrap, a.getX(), b.getX());
+        double dy = a.getY() - b.getY();
+        double dz = deltaZ(wrap, a.getZ(), b.getZ());
+        return dx * dx + dy * dy + dz * dz;
+    }
+
+    /** An X distance between two things, made the short way around. */
+    public static double shortX(Level level, double dx) {
+        WrapSettings wrap = of(level);
+        return wrap == null ? dx : dx + shiftX(wrap, dx, 0);
+    }
+
+    /** Same as {@link #shortX} for Z. */
+    public static double shortZ(Level level, double dz) {
+        WrapSettings wrap = of(level);
+        return wrap == null ? dz : dz + shiftZ(wrap, dz, 0);
+    }
+
+    public static Vec3 shortWay(Level level, Vec3 way) {
+        return new Vec3(shortX(level, way.x), way.y, shortZ(level, way.z));
+    }
+
+    /** True if part of {@code box} lies inside the world's own range. */
+    public static boolean touchesWorld(WrapSettings wrap, AABB box) {
+        return (!wrap.wrapsX() || box.maxX > wrap.minX() && box.minX < wrap.minX() + wrap.width())
+                && (!wrap.wrapsZ() || box.maxZ > wrap.minZ() && box.minZ < wrap.minZ() + wrap.height());
+    }
+
+    /** True if part of {@code box} lies outside the world's own range. */
+    public static boolean reachesPastEdge(WrapSettings wrap, AABB box) {
+        return wrap.wrapsX() && (box.minX < wrap.minX() || box.maxX > wrap.minX() + wrap.width())
+                || wrap.wrapsZ() && (box.minZ < wrap.minZ() || box.maxZ > wrap.minZ() + wrap.height());
+    }
+
+    /** Runs an entity search on {@code area}, and on its copies on the other side when it reaches past an edge. */
+    public static <T> List<T> searchAcross(Level level, AABB area, Function<AABB, List<T>> search) {
+        List<T> here = search.apply(area);
+        WrapSettings wrap = of(level);
+        if (wrap == null || !reachesPastEdge(wrap, area)) {
+            return here;
+        }
+        // A set, because in a small world the area can cover the same entity more than once.
+        Set<T> found = new LinkedHashSet<>(here);
+        for (int[] shift : aliasShifts(wrap)) {
+            found.addAll(search.apply(area.move(shift[0], 0, shift[1])));
+        }
+        return new ArrayList<>(found);
     }
 }

@@ -41,10 +41,12 @@ sourceSets {
     }
 }
 
-// Every run starts from a new world made with the test settings.
+// Every run starts from a new world made with the test settings. -PwrapProfile=<name> runs the
+// tests for other settings instead (see common/src/gametest/profiles).
+def wrapProfile = findProperty('wrapProfile') ?: ''
 tasks.register('prepareGametest') {
     def dir = file('runs/gametest')
-    def config = project(':common').file('src/gametest/config')
+    def config = project(':common').file(wrapProfile ? "src/gametest/profiles/${wrapProfile}" : 'src/gametest/config')
     doLast {
         delete dir
         copy {
@@ -81,6 +83,7 @@ loom {
             ideConfigGenerated(true)
             source(sourceSets.gametest)
             vmArg('-Dfabric-api.gametest')
+            vmArg("-Dseamless_test.profile=${wrapProfile}")
             runDir('runs/gametest')
         }
     }

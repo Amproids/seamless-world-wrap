@@ -5,12 +5,6 @@ Order below is Andrew's priority: a few bugs first, then world generation, then 
 then other Minecraft versions.
 
 ## 1. Bugs (next patch)
-- Mobs don't see, chase or pathfind across an edge (wrap-aware distances for AI targeting and
-  path nodes; Andrew's earlier goal).
-- Light doesn't carry across an edge (light storage lookups by canonical section).
-- An axis that doesn't wrap is endless: add a hard border (world border or wall) at its edges.
-- Entity collisions / melee hits right at an edge within one tick (wrap-aware entity queries,
-  like the projectile fix).
 - Still untested: multiplayer with several players; an unmodded client joining (if it works, switch
   Modrinth to "Optional on client"); a village generating across an edge in game.
 - Seen once, not reproduced: a brief freeze/stall in the Fabric test world (01:37, 2026-10-13).
@@ -24,15 +18,21 @@ then other Minecraft versions.
   so most should mostly work; test and patch the ones that don't).
 
 ## 3. Compatibility (in this order)
+Sodium, Lithium, Iris, C2ME, ScalableLux and Distant Horizons are part of 0.2.0 now (Andrew, 2026-12-28).
 1. **Optimization mods**: Sodium (needs its own seam-jump renderer fix; vanilla's is done),
    Lithium, C2ME (parallel chunk generation vs. our generation hooks), FerriteCore, ModernFix.
 2. **Immersive Portals** (the "famous portal mod").
 3. **Distant Horizons**: far-away LODs should show the wrapped world.
+   - Optimization (Andrew's idea, 2026-12-28): the land repeats, so far-away land only has to be made and stored once per
+     world and can be drawn again for every repeat. A 64 x 64 world is 4,096 chunks; a 256-chunk view without repeats is
+     about 206,000, some 50 times more. Still to find out: whether Distant Horizons lets us share one copy between
+     places, or only lets us fill each place from the same data (which saves the generating, not the memory).
 4. **Shaders**: Iris / Oculus.
 
 ## 4. Other Minecraft versions
-- Newer versions (26.x), where Exotic Worlds and RingWorld are.
-- 1.20.1 Forge, for the big modpacks still on it.
+- In 0.2.0: 1.20.1 and 1.21.1, each on Fabric, NeoForge and Forge.
+- Next release: 26.3 and 26.4.1, each on Fabric, NeoForge and Forge.
+- More versions after that.
 
 ## Ideas parked along the way
 - Pole crossing ("over the top" lands you half the world away) with a polar whiteout to hide

@@ -1,39 +1,44 @@
 package com.andrewparry.seamlessworldwrap.mixin.server;
 
-import com.andrewparry.seamlessworldwrap.WorldWrapState;
 import com.andrewparry.seamlessworldwrap.SeamlessWorldWrap;
-import com.andrewparry.seamlessworldwrap.WrapSettings;
+import com.andrewparry.seamlessworldwrap.WorldWrapState;
+import com.andrewparry.seamlessworldwrap.wrap.SeamAliases;
+import com.andrewparry.seamlessworldwrap.wrap.SeamChunkSender;
 import com.andrewparry.seamlessworldwrap.wrap.SeamPlayer;
+import com.andrewparry.seamlessworldwrap.wrap.SeamTrackingView;
 import com.andrewparry.seamlessworldwrap.wrap.SeamWrap;
 import com.andrewparry.seamlessworldwrap.wrap.SeamWrapHolder;
+import com.andrewparry.seamlessworldwrap.WrapSettings;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
+import it.unimi.dsi.fastutil.longs.Long2ObjectLinkedOpenHashMap;
 import net.minecraft.core.HolderGetter;
+import net.minecraft.network.protocol.game.ClientboundSetChunkCacheCenterPacket;
+import net.minecraft.server.level.ChunkHolder;
 import net.minecraft.server.level.ChunkMap;
+import net.minecraft.server.level.ChunkTrackingView;
+import net.minecraft.server.level.DistanceManager;
+import net.minecraft.server.level.PlayerMap;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.synth.NormalNoise;
-import net.minecraft.server.level.PlayerMap;
-import net.minecraft.server.level.ChunkTrackingView;
-import net.minecraft.network.protocol.game.ClientboundSetChunkCacheCenterPacket;
-import com.andrewparry.seamlessworldwrap.wrap.SeamTrackingView;
-import java.util.function.Consumer;
-import net.minecraft.world.level.chunk.LevelChunk;
-import com.andrewparry.seamlessworldwrap.wrap.SeamAliases;
-import com.andrewparry.seamlessworldwrap.wrap.SeamChunkSender;
-import net.minecraft.server.level.DistanceManager;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.ChunkPos;
 import org.spongepowered.asm.mixin.Final;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.Redirect;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+
+import java.util.function.Consumer;
 
 /**
  * Chunk holders exist only at canonical positions; lookups of aliases resolve to them. Each
@@ -51,6 +56,10 @@ public abstract class ChunkMapMixin {
     @Shadow
     @Final
     private PlayerMap playerMap;
+
+    @Shadow
+    @Final
+    private Long2ObjectLinkedOpenHashMap<ChunkHolder> pendingUnloads;
 
     @Shadow
     public abstract DistanceManager getDistanceManager();
@@ -82,6 +91,17 @@ public abstract class ChunkMapMixin {
     private long seamless$canonicalHolder(long chunkPos) {
         WrapSettings wrap = SeamWrap.of(level);
         return wrap == null ? chunkPos : SeamWrap.canonicalChunk(wrap, chunkPos);
+    }
+
+    /**
+     * An unload job for a busy chunk queues itself again. If the chunk was needed again meanwhile, that never
+     * ends, and it hangs the server while it closes. Drop the job; the chunk gets a new one when it next unloads.
+     */
+    @Inject(method = "scheduleUnload", at = @At("HEAD"), cancellable = true)
+    private void seamless$dropStaleUnload(long chunkPos, ChunkHolder holder, CallbackInfo ci) {
+        if (pendingUnloads.get(chunkPos) != holder) {
+            ci.cancel();
+        }
     }
 
     /** Tracked if any alias of (x, z) is in the player's view and has already been sent. */
@@ -167,5 +187,18 @@ public abstract class ChunkMapMixin {
         SeamPlayer seam = (SeamPlayer) player;
         ChunkPos pos = player.chunkPosition();
         return new ChunkPos(pos.x + seam.seamless$offsetX() / 16, pos.z + seam.seamless$offsetZ() / 16);
+    }
+
+    /** Mobs spawn and crops grow in chunks near a player, also when the player is just across an edge. */
+    @WrapOperation(method = "euclideanDistanceSquared", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getX()D"))
+    private static double seamless$nearX(Entity entity, Operation<Double> original, @Local(argsOnly = true) ChunkPos chunk) {
+        double x = original.call(entity);
+        return chunk.getMiddleBlockX() + SeamWrap.shortX(entity.level(), x - chunk.getMiddleBlockX());
+    }
+
+    @WrapOperation(method = "euclideanDistanceSquared", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;getZ()D"))
+    private static double seamless$nearZ(Entity entity, Operation<Double> original, @Local(argsOnly = true) ChunkPos chunk) {
+        double z = original.call(entity);
+        return chunk.getMiddleBlockZ() + SeamWrap.shortZ(entity.level(), z - chunk.getMiddleBlockZ());
     }
 }

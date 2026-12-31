@@ -3,7 +3,8 @@ package com.andrewparry.seamlessworldwrap;
 /**
  * How one dimension wraps. Each axis wraps or not on its own. The real (canonical) world is
  * centered on 0: X spans [minX, minX + width), e.g. -32 to 32 for a 64-block world, and the
- * same for Z. Everything outside a wrapped axis maps back into that range. Sizes are whole chunks
+ * same for Z. Everything outside a wrapped axis maps back into that range; if only one axis wraps,
+ * the other one ends at a world border there. Sizes are whole chunks
  * so seams fall on chunk boundaries. {@code blendWidth} is how many blocks before each seam the
  * terrain fades into the terrain past it.
  */

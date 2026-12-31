@@ -3,6 +3,7 @@ package com.andrewparry.seamlessworldwrap.mixin.client;
 import com.andrewparry.seamlessworldwrap.WrapSettings;
 import com.andrewparry.seamlessworldwrap.client.ClientEntityShift;
 import com.andrewparry.seamlessworldwrap.network.ClientWrapState;
+import com.andrewparry.seamlessworldwrap.wrap.SeamWrapHolder;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.Entity;
@@ -27,6 +28,7 @@ public abstract class ClientLevelMixin {
         ClientLevel level = (ClientLevel) (Object) this;
         WrapSettings wrap = ClientWrapState.forDimension(level.dimension());
         ClientWrapState.setCurrent(wrap);
+        ((SeamWrapHolder) level.getWorldBorder()).seamless$setWrap(wrap);
         Player player = Minecraft.getInstance().player;
         if (wrap == null || player == null) {
             return;

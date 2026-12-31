@@ -9,14 +9,17 @@ sourceSets {
         java.srcDir project(':common').file('src/gametest/java')
         resources.srcDir project(':common').file('src/gametest/resources')
         compileClasspath += main.compileClasspath + main.output
-        runtimeClasspath += main.runtimeClasspath + main.output
+        // Without the dev-only maps: they refuse the fake players some tests use.
+        runtimeClasspath += main.runtimeClasspath.filter { !it.name.contains('xaero') } + main.output
     }
 }
 
-// Every run starts from a new world made with the test settings.
+// Every run starts from a new world made with the test settings. -PwrapProfile=<name> runs the
+// tests for other settings instead (see common/src/gametest/profiles).
+def wrapProfile = findProperty('wrapProfile') ?: ''
 tasks.register('prepareGametest') {
     def dir = file('runs/gametest')
-    def config = project(':common').file('src/gametest/config')
+    def config = project(':common').file(wrapProfile ? "src/gametest/profiles/${wrapProfile}" : 'src/gametest/config')
     doLast {
         delete dir
         copy {
@@ -69,6 +72,7 @@ neoForge {
             sourceSet = sourceSets.gametest
             gameDirectory = file('runs/gametest')
             systemProperty('neoforge.enabledGameTestNamespaces', "${mod_id}_test")
+            systemProperty('seamless_test.profile', wrapProfile)
             loadedMods = [mods."${mod_id}", mods."${mod_id}_test"]
         }
     }

@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>World wrap test matrix</title>
+<meta name="claude:search" content="A browsable testing matrix for a Minecraft mod release. A tab for each mod loader has a wall of coloured squares per game version showing what is done, partly checked or not tested, above a table of every feature and bug. Filter to what is left on one version, search, and open a row for its notes. Also called a compatibility grid or release tracker.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&family=Pixelify+Sans:wght@600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#17191b);--ink:light-dark(#1b1d1f,#f1f1ee);--soft:light-dark(#565b60,#b0b5b9);--line:light-dark(#d5d8da,#383c40);
+--sky:light-dark(#8fc7f2,#16324a);--done:#4c9a35;--recheck:#a5d18f;--partly:#f3c13a;--todo:light-dark(#e3e5e6,#3a3f44);--broken:#cf3527}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+header,main,#top{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+header>*,main>*,#top>*{max-width:1240px;margin-inline:auto}
+header{background:var(--sky);padding-bottom:0}#top{padding-bottom:0}
+#tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:24px}#tabs button{min-height:64px;padding:8px 14px;border:0;background:light-dark(#6fb0e2,#0f2535);color:var(--ink);font:400 15px Figtree,sans-serif;text-align:left;cursor:pointer}#tabs b{display:block;font:600 24px/1.1 "Pixelify Sans",Figtree,sans-serif}#tabs button[aria-selected=true]{background:var(--bg)}
+h1,h2{font-family:"Pixelify Sans",Figtree,sans-serif;font-weight:600;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:28px;margin-top:48px}
+p{max-width:68ch;margin:10px auto 0 0}main>p{margin-inline:auto}main>p>span{display:block;max-width:68ch}
+#walls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:20px 28px;margin-top:0}
+#walls h3{margin:0;font-size:20px}#walls b{font-size:34px;line-height:1.1}
+.wall{display:flex;flex-wrap:wrap;gap:3px;margin-top:8px}
+.wall a{width:20px;height:20px}
+.done{background:var(--done);color:#fff}.recheck{background:var(--recheck);color:#16300c}.partly{background:var(--partly);color:#2f2300}
+.wall .todo{box-shadow:inset 0 0 0 1px light-dark(#c3c7ca,#50565c)}.todo{background:var(--todo);color:var(--ink)}.broken{background:var(--broken);color:#fff}.na{color:var(--soft)}
+#key{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:20px;font-size:14px}#key i{display:inline-block;width:14px;height:14px;margin-right:6px;vertical-align:-2px}
+#tools{display:flex;flex-wrap:wrap;gap:10px;position:sticky;top:0;background:var(--bg);padding-block:10px;z-index:2}
+#tools button,#q{min-height:44px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:600 16px Figtree,sans-serif;padding:0 14px;border-radius:0}
+#views{display:flex;flex-wrap:wrap;gap:6px}#tools button{cursor:pointer}#tools button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#q{flex:1 1 180px;font-weight:400}
+:focus-visible{outline:3px solid #0b6fd0;outline-offset:2px}
+table{width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed}
+col.v{width:14%}
+th{text-align:left;font-size:14px;vertical-align:bottom;padding:6px 4px}
+tbody th{font:600 22px "Pixelify Sans",Figtree,sans-serif;padding:26px 4px 6px}tbody th span{font:400 14px Figtree,sans-serif;color:var(--soft);margin-left:8px}
+thead th{position:sticky;top:var(--top,64px);background:var(--bg);z-index:1}
+td{padding:0;border-bottom:1px solid var(--line)}
+td.s{text-align:center;font-size:14px;font-weight:600;border:0}
+td button{all:unset;box-sizing:border-box;display:block;width:100%;min-height:44px;padding:10px 8px 10px 4px;cursor:pointer}
+td button:focus-visible{outline:3px solid #0b6fd0}
+tr.note td{padding:4px 4px 16px;font-size:15px}tr.note p{margin:4px 0}
+tr{scroll-margin-top:120px}
+#none{padding:24px 4px}
+@media(max-width:600px){#tools{position:static}thead th{top:0}#views{display:grid;grid-template-columns:1fr 1fr;width:100%}#tools button{font-size:14px;padding:0 6px}#tabs button{padding:8px}#tabs b{font-size:19px}table,thead,tbody{display:block}thead tr,tbody tr:not([hidden]){display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px}td:first-child,tbody th,thead th:first-child{grid-column:1/-1}thead th:first-child{display:none}thead{position:sticky;top:0;background:var(--bg);z-index:1}td.s{padding:9px 0;margin-bottom:8px}td:first-child{border:0}td.s,th{font-size:13px}thead th{padding-inline:1px;letter-spacing:-.02em}td button{font-size:15px}.wall a{width:17px;height:17px}table{border-spacing:2px}}
+</style></head><body>
+<header><h1 id="t">Seamless World Wrap</h1><p id="lead"></p><div id="tabs" role="tablist" aria-label="Mod loader"></div></header>
+<div id="panel" role="tabpanel"><section id="top"><div id="walls"></div><div id="key"></div></section>
+<main>
+<div id="tools"><div id="views"></div><input id="q" type="search" placeholder="Search features, bugs and mods" aria-label="Search features, bugs and mods"></div>
+<table id="grid"></table><p id="none" hidden>Nothing matches.</p>
+<h2>After this release: other mods</h2>
+<p><span>These don't count toward the release. N/A means the mod has no build for that version.</span></p>
+<table id="mods"></table>
+</main></div>
+<script>{
+const D=/*DATA*/null,$=i=>document.getElementById(i);
+const W={done:'Done',recheck:'Recheck',partly:'Partly',todo:'To do',broken:'Broken',na:'N/A'};
+const K={done:'Passed, by a test (Auto) or by hand (Played)',recheck:'Worked in 0.1.0, check again',partly:'Partly checked',todo:'Not tested',broken:'Broken'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const open=c=>c[0]!=='done'&&c[0]!=='na',real=c=>c[0]!=='na';
+const L=[...new Set(D.columns.map(c=>c.split(' ')[1]))].map(name=>({name,at:D.columns.flatMap((c,i)=>c.split(' ')[1]===name?[i]:[])}));
+L.forEach(l=>l.versions=l.at.map(i=>D.columns[i].split(' ')[0]));
+const rows=D.groups.flatMap(g=>g.rows);rows.forEach((r,i)=>r.id='row-'+i);D.mods.forEach((r,i)=>r.id='mod-'+i);
+const count=(rs,at)=>{const cs=rs.flatMap(r=>at.map(i=>r.cells[i])).filter(real);return[cs.filter(open).length,cs.length]};
+const all=count(rows,D.columns.map((_,i)=>i));
+let tab=0,view=-1;const byHash=()=>L.findIndex(l=>'#'+l.name.toLowerCase()===location.hash);
+try{tab=Math.max(0,L.findIndex(l=>l.name===localStorage.getItem('matrix-tab')))}catch{}
+if(byHash()>=0)tab=byHash();
+$('t').textContent='Seamless World Wrap '+D.release;
+$('lead').textContent=`${all[0]} of ${all[1]} squares left before release, over ${D.columns.length} builds. Updated ${D.built}.`;
+$('tabs').innerHTML=L.map((l,i)=>`<button id="tab-${i}" type="button" role="tab" aria-controls="panel"><b>${esc(l.name)}</b><span>${count(rows,l.at)[0]} left</span></button>`).join('');
+$('key').innerHTML=Object.keys(K).map(k=>`<span><i class="${k}"></i>${K[k]}</span>`).join('');
+const head=vs=>`<colgroup><col>${vs.map(()=>'<col class="v">').join('')}</colgroup><thead><tr><th></th>${vs.map(v=>`<th>${esc(v)}</th>`).join('')}</tr></thead>`;
+const row=(r,l)=>{const cs=l.at.map(i=>r.cells[i]);return `<tr id="${r.id}"><td><button type="button" aria-expanded="false">${esc(r.name)}</button></td>${cs.map(c=>`<td class="s ${c[0]}">${c[2]||W[c[0]]}</td>`).join('')}</tr><tr class="note" hidden><td colspan="${cs.length+1}">${r.means?`<p>Works when: ${esc(r.means)}</p>`:''}${cs.map((c,k)=>`<p><b>${esc(l.versions[k])}:</b> ${esc(real(c)?c[1]||K[c[0]]:'N/A')}</p>`).join('')}</td></tr>`};
+const draw=()=>{const l=L[tab],q=$('q').value.trim().toLowerCase(),n=l.at.length+1;
+ const keep=(r,g)=>(view<0||open(r.cells[l.at[view]]))&&(r.name+' '+r.means+' '+g).toLowerCase().includes(q);
+ const body=D.groups.map(g=>{const rs=g.rows.filter(r=>keep(r,g.name)),c=count(g.rows,l.at);
+  return rs.length?`<tbody><tr><th colspan="${n}">${esc(g.name)}<span>${c[0]} of ${c[1]} left</span></th></tr>${rs.map(r=>row(r,l)).join('')}</tbody>`:''}).join('');
+ const ms=D.mods.filter(r=>keep(r,''));
+ for(const t of['grid','mods'])$(t).style.setProperty('--n',l.at.length);
+ $('grid').innerHTML=head(l.versions)+body;$('mods').innerHTML=head(l.versions)+`<tbody>${ms.map(r=>row(r,l)).join('')}</tbody>`;
+ $('none').hidden=!!(body||ms.length);
+ document.querySelectorAll('#views button').forEach((b,i)=>b.setAttribute('aria-pressed',view===i-1))};
+const show=i=>{tab=i;view=-1;const l=L[i];try{localStorage.setItem('matrix-tab',l.name)}catch{}
+ L.forEach((_,k)=>{$('tab-'+k).setAttribute('aria-selected',k===i);$('tab-'+k).tabIndex=k===i?0:-1});$('panel').setAttribute('aria-labelledby','tab-'+i);
+ $('walls').innerHTML=l.at.map((at,k)=>{const rs=rows.filter(r=>real(r.cells[at])),c=count(rs,[at]);
+  return `<section><h3>${esc(l.versions[k])}</h3><b>${c[0]}</b> of ${c[1]} left<div class="wall">${rs.map(r=>{const s=r.cells[at][0],t=esc(r.name)+': '+W[s];return `<a href="#${r.id}" class="${s}" title="${t}" aria-label="${t}"></a>`}).join('')}</div></section>`}).join('');
+ $('views').innerHTML=['Everything',...l.versions.map(v=>'Left on '+v)].map((n,k)=>`<button id="view-${k}" type="button">${esc(n)}</button>`).join('');draw()};
+const toggle=(b,on)=>{const s=on??b.getAttribute('aria-expanded')!=='true';b.setAttribute('aria-expanded',s);b.closest('tr').nextElementSibling.hidden=!s};
+const go=i=>{show(i);history.replaceState(null,'','#'+L[i].name.toLowerCase())};
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(+b.id.slice(4))});
+$('tabs').addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){go((tab+d+L.length)%L.length);$('tab-'+tab).focus()}});
+$('views').addEventListener('click',e=>{const b=e.target.closest('button');if(b){view=+b.id.slice(5)-1;draw()}});
+$('q').oninput=draw;
+document.querySelectorAll('table').forEach(t=>t.addEventListener('click',e=>{const b=e.target.closest('tr')?.querySelector('button');if(b)toggle(b)}));
+$('walls').addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;e.preventDefault();$('q').value='';view=-1;draw();
+ const tr=document.querySelector(a.hash);toggle(tr.querySelector('button'),true);tr.scrollIntoView({block:'center'})});
+addEventListener('hashchange',()=>{if(byHash()>=0)show(byHash())});
+show(tab);
+const ro=new ResizeObserver(()=>document.documentElement.style.setProperty('--top',$('tools').offsetHeight+'px'));ro.observe($('tools'));
+}</script></body></html>

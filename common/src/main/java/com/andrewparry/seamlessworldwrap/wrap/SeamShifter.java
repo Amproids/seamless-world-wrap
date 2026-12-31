@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.RelativeMovement;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.control.MoveControl;
 
 import java.util.EnumSet;
 
@@ -47,10 +48,11 @@ public final class SeamShifter {
         entity.zo -= sz;
         entity.zOld -= sz;
         if (entity instanceof Mob mob) {
-            // Path nodes and move targets are on the other side of the seam now; pick new ones.
-            mob.getNavigation().stop();
-            if (mob.getMoveControl().hasWanted()) {
-                mob.getMoveControl().setWantedPosition(mob.getX(), mob.getY(), mob.getZ(), 0.0);
+            // Keep walking the same path; setting the move target again moves it next to the mob.
+            ((SeamNavigation) mob.getNavigation()).seamless$shiftPath(sx, sz);
+            MoveControl move = mob.getMoveControl();
+            if (move.hasWanted()) {
+                move.setWantedPosition(move.getWantedX(), move.getWantedY(), move.getWantedZ(), move.getSpeedModifier());
             }
         }
         for (Entity passenger : entity.getPassengers()) {

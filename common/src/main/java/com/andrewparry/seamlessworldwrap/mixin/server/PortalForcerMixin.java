@@ -1,15 +1,21 @@
 package com.andrewparry.seamlessworldwrap.mixin.server;
 
-import com.andrewparry.seamlessworldwrap.WrapSettings;
 import com.andrewparry.seamlessworldwrap.wrap.SeamWrap;
+import com.andrewparry.seamlessworldwrap.WrapSettings;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.portal.PortalForcer;
 import org.spongepowered.asm.mixin.Final;
-import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+
+import java.util.Comparator;
+import java.util.function.ToDoubleFunction;
 
 /**
  * A portal can lead past the edge of the other dimension (rounding at an edge, or another mod's
@@ -27,5 +33,13 @@ public abstract class PortalForcerMixin {
     private BlockPos seamless$canonicalExit(BlockPos pos) {
         WrapSettings wrap = SeamWrap.of(level);
         return wrap == null ? pos : SeamWrap.canonical(wrap, pos);
+    }
+
+    @WrapOperation(method = "findClosestPortalPosition", at = @At(value = "INVOKE",
+            target = "Ljava/util/Comparator;comparingDouble(Ljava/util/function/ToDoubleFunction;)Ljava/util/Comparator;"))
+    private Comparator<BlockPos> seamless$closestAcross(ToDoubleFunction<BlockPos> distance, Operation<Comparator<BlockPos>> original,
+                                                        @Local(argsOnly = true) BlockPos exit) {
+        WrapSettings wrap = SeamWrap.of(level);
+        return wrap == null ? original.call(distance) : Comparator.comparingDouble(portal -> SeamWrap.distSqr(wrap, portal, exit));
     }
 }

@@ -24,7 +24,7 @@ public final class SmallEnd {
     private SmallEnd() {
     }
 
-    /** Half the world size along its smaller wrapped axis, if this is a wrapped End; otherwise null. */
+    /** Half the world size along its smaller axis, if this is a wrapped End; otherwise null. */
     @Nullable
     private static Integer half(@Nullable LevelAccessor level) {
         WrapSettings wrap = SeamWrap.of(level);
@@ -32,14 +32,7 @@ public final class SmallEnd {
         if (wrap == null || real == null || real.dimension() != Level.END) {
             return null;
         }
-        int half = Integer.MAX_VALUE;
-        if (wrap.wrapsX()) {
-            half = Math.min(half, wrap.width() / 2);
-        }
-        if (wrap.wrapsZ()) {
-            half = Math.min(half, wrap.height() / 2);
-        }
-        return half;
+        return Math.min(wrap.width(), wrap.height()) / 2;
     }
 
     /** Small Ends get just four pillars, shorter than vanilla's (which reach y 76 to 103). */

@@ -6,6 +6,23 @@
   including when another mod or data pack changes the portal scale (such as 1:1 Nether mods). Custom
   lets you pick the size, and portals follow it: a Nether as big as the Overworld is 1:1. Existing worlds keep the Nether size they were made with.
 - Portals that lead past the edge of a wrapped dimension come out inside it, at the same portal each time.
+- Hostile mobs notice, chase and hit you across an edge, and keep going when they cross it. Skeletons, drowned,
+  witches, snow golems and illusioners aim across it. Leads and fishing rods pull the right way.
+- Light carries across an edge. Land made before this version keeps its old light at an edge until a block changes there.
+- Blazes, ghasts, withers, llamas, evokers, breezes, shulkers and crossbow mobs also shoot the right way across an edge.
+- Animals breed, follow and flee across an edge, and villagers take jobs there.
+- You can stand on a boat across an edge, and mobs and minecarts push each other the right way.
+- Potion clouds, loyalty tridents, eyes of ender and sculk sensors work across an edge.
+- You hear sounds and see particles from across an edge, and pets, food and beds across one work.
+- If only one direction wraps, the other one now ends at Minecraft's world border instead of going on forever.
+  This also applies to worlds you already have: anything past the border can't be reached anymore, and being out there hurts.
+- Fixed: no mobs spawned and no crops grew just across an edge from you.
+- Fixed: a portal just across an edge wasn't found, so a second one was built.
+- Fixed: a server could get stuck while closing.
+- Fixed: mobs placed just past an edge with a spawn egg were frozen.
+- Fixed: explosions, creepers included, didn't hurt or push anything across an edge.
+- Fixed: endermen ignored a stare from across an edge and teleported the wrong way.
+- Fixed: phantoms didn't notice you across an edge and dived the wrong way.
 
 ## 0.1.0-alpha (Minecraft 1.21.1, Fabric + NeoForge)
 

@@ -60,4 +60,13 @@ public abstract class DistanceManagerMixin implements SeamWrapHolder {
     private long seamless$canonicalTicket(long chunkPos) {
         return seamless$wrap == null ? chunkPos : SeamWrap.canonicalChunk(seamless$wrap, chunkPos);
     }
+
+    /**
+     * Something placed past an edge (a spawn egg used from the near side) has to tick there once,
+     * because it's moved back into range after its tick.
+     */
+    @ModifyVariable(method = {"inEntityTickingRange", "inBlockTickingRange"}, at = @At("HEAD"), argsOnly = true)
+    private long seamless$canonicalTickingRange(long chunkPos) {
+        return seamless$wrap == null ? chunkPos : SeamWrap.canonicalChunk(seamless$wrap, chunkPos);
+    }
 }

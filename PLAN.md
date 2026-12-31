@@ -125,13 +125,8 @@ Java 21. The build runs on JDK 21 (`gradle/gradle-daemon-jvm.properties`); Gradl
 
 ## Known issues
 
-- Hit detection, collisions and mob AI don't look across a seam within a single tick (an arrow
-  crossing the seam exactly where you stand passes through).
-- Light doesn't propagate across seams.
 - Boats/minecarts crossing a seam will likely be rejected ("moved wrongly").
-- Cylinder north/south edges are not hard borders yet.
 - Server falls behind (2-4 s) at times, even in a 16-chunk world: needs profiling.
-- An axis that doesn't wrap is endless (no hard border yet).
 
 ## Goals
 
@@ -153,7 +148,6 @@ The headline: "beat Minecraft in one chunk".
 
 ## Next steps (candidates)
 
-1. Wrap-aware entity queries (hit detection, collisions, AI across seams).
 2. Profile the server lag.
-3. Hard borders for the cylinder; light across seams; vehicles.
+3. Vehicles.
 5. Publish: Modrinth + CurseForge page, icon, screenshots.

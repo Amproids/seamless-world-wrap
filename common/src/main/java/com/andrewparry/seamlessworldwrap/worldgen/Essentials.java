@@ -49,12 +49,12 @@ public final class Essentials {
     }
 
     private static boolean tooSmall(WrapSettings wrap, int chunks) {
-        return wrap.wrapsX() && wrap.widthChunks() < chunks || wrap.wrapsZ() && wrap.heightChunks() < chunks;
+        return wrap.widthChunks() < chunks || wrap.heightChunks() < chunks;
     }
 
     private static ChunkPos centerChunk(WrapSettings wrap) {
-        int x = wrap.wrapsX() ? wrap.minX() + wrap.width() / 2 : 0;
-        int z = wrap.wrapsZ() ? wrap.minZ() + wrap.height() / 2 : 0;
+        int x = wrap.minX() + wrap.width() / 2;
+        int z = wrap.minZ() + wrap.height() / 2;
         return new ChunkPos(new BlockPos(x, 0, z));
     }
 

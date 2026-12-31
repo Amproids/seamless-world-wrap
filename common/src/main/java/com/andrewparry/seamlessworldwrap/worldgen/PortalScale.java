@@ -34,13 +34,13 @@ public final class PortalScale {
         return DimensionType.getTeleportationScale(nether.type().value(), overworld.type().value());
     }
 
-    /** What to multiply X by when going {@code from} one dimension {@code to} another; the game's own scale if X doesn't wrap. */
+    /** What to multiply X by when going {@code from} one dimension {@code to} another; the game's own scale if either doesn't wrap at all. */
     public static double acrossX(@Nullable WrapSettings from, @Nullable WrapSettings to, double gameScale) {
-        return from != null && to != null && from.wrapsX() && to.wrapsX() ? (double) to.width() / from.width() : gameScale;
+        return from != null && to != null ? (double) to.width() / from.width() : gameScale;
     }
 
     /** Same as {@link #acrossX} for Z. */
     public static double acrossZ(@Nullable WrapSettings from, @Nullable WrapSettings to, double gameScale) {
-        return from != null && to != null && from.wrapsZ() && to.wrapsZ() ? (double) to.height() / from.height() : gameScale;
+        return from != null && to != null ? (double) to.height() / from.height() : gameScale;
     }
 }

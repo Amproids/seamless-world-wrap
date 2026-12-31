@@ -50,11 +50,11 @@ public final class ForestFinder {
         int minY = settings.noiseSettings().minY();
         int maxY = minY + settings.noiseSettings().height();
 
-        int centerX = overworld.wrapsX() ? overworld.minX() + overworld.width() / 2 : 0;
-        int centerZ = overworld.wrapsZ() ? overworld.minZ() + overworld.height() / 2 : 0;
+        int centerX = overworld.minX() + overworld.width() / 2;
+        int centerZ = overworld.minZ() + overworld.height() / 2;
         // Small worlds need the whole area dry; big ones just a good spawn spot.
-        int halfX = Math.min(overworld.wrapsX() ? overworld.width() / 2 : 32, 32);
-        int halfZ = Math.min(overworld.wrapsZ() ? overworld.height() / 2 : 32, 32);
+        int halfX = Math.min(overworld.width() / 2, 32);
+        int halfZ = Math.min(overworld.height() / 2, 32);
 
         for (int r = 0; r <= MAX_RADIUS; r += STEP) {
             for (int[] spot : ring(r)) {

@@ -89,6 +89,7 @@ public final class WrapConfig {
                         # changes existing worlds. Worlds made before the mod was installed don't wrap.
                         #
                         # Sizes are in chunks (16 blocks), at least 1. The world is centered on 0,0.
+                        # If only one direction wraps, the other one ends at a world border.
                         wrapEastWest=true
                         wrapNorthSouth=true
                         widthChunks=64
