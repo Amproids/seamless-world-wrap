@@ -9,7 +9,8 @@ later, and so do 26.3 and 26.4.1 (next release). This file is wide, so browse it
 a page instead: `python3 tools/matrix.py` makes `build/matrix.html`, with a tab per loader.
 
 **Now working on:** Mobs across an edge (test_4 and test_5 are next to play). Nether size still needs its NeoForge squares played.
-The full to-do list is in [CHECKLIST.md](CHECKLIST.md).
+The full to-do list is the 0.2.0 milestone in the
+[GitHub issues](https://github.com/Amproids/seamless-world-wrap/milestones).
 
 ## Marks
 
@@ -93,12 +94,16 @@ A new feature goes in the stage it depends on, not at the bottom.
 | Feature | Working means | 1.20.1 Fabric | 1.21.1 Fabric | 1.20.1 NeoForge | 1.21.1 NeoForge | 1.20.1 Forge | 1.21.1 Forge |
 |---|---|---|---|---|---|---|---|
 | World Wrap tab | Settings apply to the new world | ⬜ | ⬜ | ⬜ | ✅ 0.1.0 | ⬜ | ⬜ |
+| Type the exact world size | Named sizes, or any whole number of chunks typed in; a bad number shows the limit; portals line up at sizes that don't divide by 8 | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | Dedicated server config | New world uses the file's settings | ⬜ | 🟡 0.2.0 dev: passes auto on the test server, a real dedicated server not tried | ⬜ | 🟡 0.2.0 dev: passes auto on the test server, a real dedicated server not tried | ⬜ | ⬜ |
 | World from an older mod version | Loads with the same settings (0.1.0 worlds keep a 1/8 Nether: automated check passes; a real 0.1.0 world not tried) | – | 🟡 0.2.0 dev: old 1 x 1 development world "Tiny" played fine, a world from the 0.1.0 release not tried | – | ⬜ | – | – |
+| One-direction world from 0.1.0 | Stays endless in the other direction, no border (Andrew, 2026-12-31: the border is only for new worlds) | – | ⬜ | – | ⬜ | – | – |
+| Old world switched to the new border | Only when the owner asks; nothing is deleted, and it can be switched back | – | ⬜ | – | ⬜ | – | – |
 | World moved from 1.20.1 to 1.21.1 | Keeps its wrap settings, loses nothing | – | ⬜ | – | ⬜ | – | ⬜ |
 | World from before the mod | Loads and doesn't wrap | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | Wrapping turned off | Plays like vanilla | ⬜ | 🟡 0.2.0 dev: nothing wraps (auto), not played | ⬜ | 🟡 0.2.0 dev: nothing wraps (auto), not played | ⬜ | ⬜ |
 | Save and open again near an edge | Builds, chests, mobs and pets are all still there, once each | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| Damaged settings file | The world refuses to open and says why, never opens with wrapping off | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | A long run | Hours of crossing and saving: nothing lost, doubled or logged as an error | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | Speed | With the mod on, server tick time and frame rate are close to the same world without it | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 
@@ -107,7 +112,9 @@ A new feature goes in the stage it depends on, not at the bottom.
 | Feature | Working means | 1.20.1 Fabric | 1.21.1 Fabric | 1.20.1 NeoForge | 1.21.1 NeoForge | 1.20.1 Forge | 1.21.1 Forge |
 |---|---|---|---|---|---|---|---|
 | Blocks, chests, redstone across an edge | Same as anywhere else | ⬜ | 🟡 | ⬜ | 🟡 | ⬜ | ⬜ |
+| Water, lava, pistons and hoppers across an edge | Same as anywhere else | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | Wrap one direction only | The other direction ends at Minecraft's world border; you can see it and can't walk through it | ⬜ | 🟡 0.2.0 dev: passes auto (stops mobs, portals, gateways and spawn stay inside), not played or seen | ⬜ | 🟡 0.2.0 dev: passes auto (stops mobs, portals, gateways and spawn stay inside), not played or seen | ⬜ | ⬜ |
+| Border or endless | A switch for the direction that doesn't wrap, border by default; /worldborder works with both | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 
 ### 3. Terrain
 
@@ -131,6 +138,7 @@ A new feature goes in the stage it depends on, not at the bottom.
 | Arrows across an edge | Hit things on the other side | ⬜ | 🟡 | ⬜ | 🟡 | ⬜ | ⬜ |
 | Minecarts across an edge | Keeps speed and rider | ⬜ | ✅ 0.2.0 dev, auto (mob rider) | ⬜ | ✅ 0.2.0 dev, auto (mob rider) | ⬜ | ⬜ |
 | Boats across an edge | Keeps speed and rider | ⬜ | ✅ 0.2.0 dev, auto (mob rider; steering one yourself not tried) | ⬜ | ✅ 0.2.0 dev, auto (mob rider; steering one yourself not tried) | ⬜ | ⬜ |
+| Players getting around across an edge | Ender pearls, elytra, horses, steering a boat, sword sweep, and respawning at a bed near an edge | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | Sounds, particles and block cracks across an edge | Players across the edge get them | ⬜ | ✅ 0.2.0 dev, auto | ⬜ | ✅ 0.2.0 dev, auto | ⬜ | ⬜ |
 | Light in a 1 x 1 chunk world | Spreads and goes away like anywhere else | ⬜ | ✅ 0.2.0 dev, auto | ⬜ | ✅ 0.2.0 dev, auto | ⬜ | ⬜ |
 | Mobs notice targets across an edge | Same range as anywhere, walls still block sight | ⬜ | ✅ 0.2.0 dev, auto | ⬜ | ✅ 0.2.0 dev, auto | ⬜ | ⬜ |
@@ -180,6 +188,7 @@ A new feature goes in the stage it depends on, not at the bottom.
 |---|---|---|---|---|---|---|---|
 | Multiplayer, 2+ players | See and reach each other across an edge | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | Player without the mod joins | Can join and cross an edge | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| Different mod versions | A 0.1.0 player on a 0.2.0 server, and the other way around: can join and cross, or gets a clear message | – | ⬜ | – | ⬜ | – | – |
 
 ### 9. Release
 
