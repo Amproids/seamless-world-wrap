@@ -103,7 +103,7 @@ A new feature goes in the stage it depends on, not at the bottom.
 | World from before the mod | Loads and doesn't wrap | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | Wrapping turned off | Plays like vanilla | ⬜ | 🟡 0.2.0 dev: nothing wraps (auto), not played | ⬜ | 🟡 0.2.0 dev: nothing wraps (auto), not played | ⬜ | ⬜ |
 | Save and open again near an edge | Builds, chests, mobs and pets are all still there, once each | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| Damaged settings file | The world refuses to open and says why, never opens with wrapping off | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| Damaged settings file | A lost or damaged file is repaired from the second copy; with both damaged the world refuses to open and says why, never opens with wrapping off | ⬜ | ✅ 0.2.0 dev, auto + real servers and the real game started by Claude | ⬜ | ✅ 0.2.0 dev, auto + real servers and the real game started by Claude | ⬜ | ⬜ |
 | A long run | Hours of crossing and saving: nothing lost, doubled or logged as an error | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | Speed | With the mod on, server tick time and frame rate are close to the same world without it | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 

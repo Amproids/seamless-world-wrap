@@ -147,7 +147,8 @@
     "client.ParticleAccessor",
     "client.ParticleEngineAccessor",
     "client.RenderSectionAccessor",
-    "client.ViewAreaMixin"
+    "client.ViewAreaMixin",
+    "client.WorldOpenFlowsMixin"
   ],
   "server": [],
   "injectors": {

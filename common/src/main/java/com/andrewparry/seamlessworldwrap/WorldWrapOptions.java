@@ -19,6 +19,9 @@ import java.util.Map;
 public record WorldWrapOptions(@Nullable WrapSettings overworld, @Nullable WrapSettings nether,
                                @Nullable WrapSettings end, boolean startInForest, int terrainOffsetX, int terrainOffsetZ) {
 
+    /** 1 (up to 0.2.0's test builds) left out the dimensions that don't wrap. 2 always writes them, so a missing one means damage. */
+    private static final int VERSION = 2;
+
     public static final WorldWrapOptions NONE = new WorldWrapOptions(null, null, null, false, 0, 0);
 
     public WorldWrapOptions(@Nullable WrapSettings overworld, @Nullable WrapSettings nether,
@@ -53,7 +56,7 @@ public record WorldWrapOptions(@Nullable WrapSettings overworld, @Nullable WrapS
 
     public JsonObject toJson() {
         JsonObject json = new JsonObject();
-        json.addProperty("version", 1);
+        json.addProperty("version", VERSION);
         json.add("overworld", settingsToJson(overworld));
         json.add("nether", settingsToJson(nether));
         json.add("end", settingsToJson(end));
@@ -65,8 +68,9 @@ public record WorldWrapOptions(@Nullable WrapSettings overworld, @Nullable WrapS
 
     public static WorldWrapOptions fromJson(JsonObject json) {
         // Worlds made before 0.2.0 have no "nether" entry: null keeps them at the 1/8 they were made with.
-        return new WorldWrapOptions(settingsFromJson(json.get("overworld")), settingsFromJson(json.get("nether")),
-                settingsFromJson(json.get("end")),
+        boolean mayLeaveOut = json.get("version").getAsInt() < 2;
+        return new WorldWrapOptions(settingsFromJson(json.get("overworld"), mayLeaveOut), settingsFromJson(json.get("nether"), true),
+                settingsFromJson(json.get("end"), mayLeaveOut),
                 json.has("startInForest") && json.get("startInForest").getAsBoolean(),
                 json.has("terrainOffsetX") ? json.get("terrainOffsetX").getAsInt() : 0,
                 json.has("terrainOffsetZ") ? json.get("terrainOffsetZ").getAsInt() : 0);
@@ -86,8 +90,14 @@ public record WorldWrapOptions(@Nullable WrapSettings overworld, @Nullable WrapS
     }
 
     @Nullable
-    private static WrapSettings settingsFromJson(@Nullable JsonElement element) {
-        if (element == null || !element.isJsonObject()) {
+    private static WrapSettings settingsFromJson(@Nullable JsonElement element, boolean mayBeMissing) {
+        if (element == null && mayBeMissing) {
+            return null;
+        }
+        if (element == null) {
+            throw new IllegalArgumentException("The settings of a dimension are missing");
+        }
+        if (element.isJsonNull()) {
             return null;
         }
         JsonObject json = element.getAsJsonObject();

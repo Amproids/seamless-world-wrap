@@ -2,6 +2,7 @@ package com.andrewparry.seamlessworldwrap.gametest;
 
 import com.andrewparry.seamlessworldwrap.worldgen.PortalScale;
 import com.andrewparry.seamlessworldwrap.WorldWrapOptions;
+import com.andrewparry.seamlessworldwrap.WorldWrapState;
 import com.andrewparry.seamlessworldwrap.wrap.SeamWrap;
 import com.andrewparry.seamlessworldwrap.WrapSettings;
 import com.google.gson.JsonElement;
@@ -47,6 +48,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.OptionalLong;
 import java.util.Queue;
@@ -93,6 +95,10 @@ public final class WrapGameTests {
                 test("nether_auto_size", WrapGameTests::netherAutoSize),
                 test("nether_auto_reads_portal_scale", WrapGameTests::netherAutoReadsPortalScale),
                 test("saved_settings", WrapGameTests::savedSettings),
+                test("damaged_settings_are_refused", WrapGameTests::damagedSettings),
+                test("lost_settings_come_back", WrapGameTests::lostSettings),
+                test("settings_from_0_1_0_still_open", WrapGameTests::oldSettings),
+                test("settings_are_saved_in_one_step", WrapGameTests::settingsSavedInOneStep),
                 test("old_world_keeps_eighth_size_nether", WrapGameTests::oldWorldKeepsEighthSizeNether),
                 test("nether_custom_size_from_config", WrapGameTests::netherCustomSizeFromConfig),
                 test("portals_follow_the_sizes", WrapGameTests::portalsFollowTheSizes),
@@ -194,6 +200,122 @@ public final class WrapGameTests {
         checkEquals(helper, "settings after saving and loading", saved, WorldWrapOptions.fromJson(saved.toJson()));
     }
 
+    /** Opening a wrapped world with wrapping off would damage it, so a settings file that isn't whole must never be read as "off". */
+    private static void damagedSettings(GameTestHelper helper) {
+        inTempFolder(folder -> {
+            Path file = folder.resolve(WorldWrapState.FILE_NAME);
+            WrapSettings wrap = WrapSettings.of(true, true, 64, 64);
+            WorldWrapState.write(file, new WorldWrapOptions(wrap, wrap.nether(), wrap, true, 12, -34));
+            String whole = Files.readString(file).strip();
+            for (int length = 0; length < whole.length(); length++) {
+                checkRefused(helper, file, whole.substring(0, length));
+            }
+            for (String damaged : List.of("{}", "[]", "null", "\0\0\0\0", whole.replace("\"overworld\"", "\"overw\""), whole.replace("\"end\"", "\"e\""),
+                    whole.replace("\"widthChunks\"", "\"w\""), whole.replace("64", "0"), whole.replace("64", "-64"),
+                    "{\"version\": 2, \"overworld\": 5, \"end\": null}", "{\"version\": 2, \"overworld\": null, \"nether\": 5, \"end\": null}")) {
+                checkRefused(helper, file, damaged);
+            }
+            WorldWrapState.write(file, WorldWrapOptions.NONE);
+            checkEquals(helper, "a world with wrapping off", WorldWrapOptions.NONE, WorldWrapState.read(file));
+        });
+    }
+
+    /** One lost or damaged copy is put right from the other. Only a world with neither copy is from before the mod. */
+    private static void lostSettings(GameTestHelper helper) {
+        inTempFolder(folder -> {
+            Path file = folder.resolve(WorldWrapState.FILE_NAME);
+            Path copy = folder.resolve(WorldWrapState.COPY_NAME);
+            WorldWrapOptions wrapped = new WorldWrapOptions(WrapSettings.of(true, true, 64, 32), null, null, true, 12, -34);
+            checkEquals(helper, "a world from before the mod", null, WorldWrapState.findSaved(folder, false));
+            WorldWrapState.save(folder, wrapped);
+            Files.delete(file);
+            checkEquals(helper, "settings when the file is gone", wrapped, WorldWrapState.findSaved(folder, false));
+            Files.writeString(file, "{");
+            checkEquals(helper, "settings when the file is damaged", wrapped, WorldWrapState.findSaved(folder, false));
+            helper.assertTrue(!WorldWrapState.isDamaged(folder), "One good copy is enough to open the world");
+            WorldWrapState.save(folder, wrapped);
+            Files.writeString(copy, "{");
+            checkEquals(helper, "settings when the copy is damaged", wrapped, WorldWrapState.findSaved(folder, false));
+            Files.writeString(file, "{");
+            helper.assertTrue(WorldWrapState.isDamaged(folder), "With both damaged the world shouldn't open");
+            Files.delete(file);
+            helper.assertTrue(WorldWrapState.isDamaged(folder), "With one gone and one damaged the world shouldn't open");
+            WorldWrapState.save(folder, wrapped);
+            Files.delete(file);
+            checkEquals(helper, "a new world in an old folder", null, WorldWrapState.findSaved(folder, true));
+        });
+    }
+
+    /** What 0.1.0 wrote: a dimension that doesn't wrap is simply left out. */
+    private static void oldSettings(GameTestHelper helper) {
+        inTempFolder(folder -> {
+            Path file = folder.resolve(WorldWrapState.FILE_NAME);
+            String rest = "\"startInForest\": false, \"terrainOffsetX\": 0, \"terrainOffsetZ\": 0}";
+            Files.writeString(file, "{\"version\": 1, " + rest);
+            checkEquals(helper, "0.1.0 world with wrapping off", WorldWrapOptions.NONE, WorldWrapState.read(file));
+            Files.writeString(file, "{\"version\": 1, \"overworld\": {\"wrapEastWest\": true, \"wrapNorthSouth\": false, \"widthChunks\": 64, "
+                    + "\"lengthChunks\": 32, \"blendWidth\": 128}, " + rest);
+            checkEquals(helper, "0.1.0 world with the End off", new WorldWrapOptions(WrapSettings.of(true, false, 64, 32), null, null, false), WorldWrapState.read(file));
+        });
+    }
+
+    private static void checkRefused(GameTestHelper helper, Path file, String content) throws IOException {
+        Files.writeString(file, content);
+        WorldWrapOptions read;
+        try {
+            read = WorldWrapState.read(file);
+        } catch (IllegalStateException e) {
+            helper.assertTrue(e.getMessage().contains(WorldWrapState.FILE_NAME), "The message should name the file, but is: " + e.getMessage());
+            checkEquals(helper, "the damaged file afterwards", content, Files.readString(file));
+            return;
+        }
+        helper.fail("Should be refused, but was read as " + read + ": " + content);
+    }
+
+    /** The new file replaces the old one whole. Writing into the old one would leave half a file after a crash. */
+    private static void settingsSavedInOneStep(GameTestHelper helper) {
+        inTempFolder(folder -> {
+            Path file = folder.resolve(WorldWrapState.FILE_NAME);
+            WorldWrapState.write(file, WorldWrapOptions.defaults());
+            String before = Files.readString(file);
+            Path sameFile = Files.createLink(folder.resolve("link"), file);
+            WorldWrapState.write(file, WorldWrapOptions.NONE);
+            checkEquals(helper, "the new settings", WorldWrapOptions.NONE, WorldWrapState.read(file));
+            checkEquals(helper, "the old file", before, Files.readString(sameFile));
+            try (var left = Files.list(folder)) {
+                checkEquals(helper, "files in the folder", 2L, left.count());
+            }
+            boolean refused = false;
+            try {
+                WorldWrapState.write(sameFile.resolve("not-a-folder").resolve(WorldWrapState.FILE_NAME), WorldWrapOptions.defaults());
+            } catch (IllegalStateException e) {
+                refused = true;
+            }
+            helper.assertTrue(refused, "Settings that can't be saved should stop the world from starting");
+        });
+    }
+
+    private interface FolderTest {
+        void run(Path folder) throws IOException;
+    }
+
+    private static void inTempFolder(FolderTest test) {
+        try {
+            Path folder = Files.createTempDirectory("seamless_test");
+            try {
+                test.run(folder);
+            } finally {
+                try (var files = Files.walk(folder)) {
+                    for (Path file : files.sorted(Comparator.reverseOrder()).toList()) {
+                        Files.delete(file);
+                    }
+                }
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
     /** 0.1.0 saved no Nether size; those worlds were generated with a 1/8 Nether and must keep it. */
     private static void oldWorldKeepsEighthSizeNether(GameTestHelper helper) {
         JsonObject old = new WorldWrapOptions(WrapSettings.of(true, true, 64, 64), WrapSettings.of(true, true, 32, 32), null, true).toJson();
@@ -262,7 +384,7 @@ public final class WrapGameTests {
     }
 
     static void checkEquals(GameTestHelper helper, String what, Object expected, Object actual) {
-        helper.assertTrue(expected.equals(actual), what + ": expected " + expected + ", got " + actual);
+        helper.assertTrue(java.util.Objects.equals(expected, actual), what + ": expected " + expected + ", got " + actual);
     }
 
     /** A patch that doesn't fit only fails when its class loads, which for a rare mob could be days into a game. */

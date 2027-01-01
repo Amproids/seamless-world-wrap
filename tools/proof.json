@@ -1,4 +1,5 @@
 {
+  "Damaged settings file": ["damaged_settings_are_refused", "lost_settings_come_back", "settings_are_saved_in_one_step", "settings_from_0_1_0_still_open"],
   "Minecarts across an edge": ["minecart_carries_rider_across_edge"],
   "Boats across an edge": ["boat_carries_rider_across_edge"],
   "Sounds, particles and block cracks across an edge": ["sounds_and_particles_across_edge"],

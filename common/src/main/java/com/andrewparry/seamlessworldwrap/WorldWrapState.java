@@ -2,16 +2,21 @@ package com.andrewparry.seamlessworldwrap;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.JsonObject;
+import com.google.gson.JsonElement;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
 import java.io.IOException;
 import java.io.Reader;
-import java.io.Writer;
+import java.nio.ByteBuffer;
+import java.nio.channels.FileChannel;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.util.Map;
 
 /**
@@ -22,7 +27,9 @@ import java.util.Map;
 public final class WorldWrapState {
 
     public static final String FILE_NAME = SeamlessWorldWrap.MOD_ID + ".json";
-    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+    /** A second copy, in the game's own data folder. Without it, a wrapped world that lost its settings looks like one from before the mod. */
+    public static final String COPY_NAME = "data/" + FILE_NAME;
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().serializeNulls().create();
 
     private static volatile Map<ResourceKey<Level>, WrapSettings> active = Map.of();
     private static volatile WorldWrapOptions options = WorldWrapOptions.NONE;
@@ -72,11 +79,8 @@ public final class WorldWrapState {
     }
 
     public static void load(Path worldDir, boolean brandNew, NewWorldSetup setup) {
-        Path file = worldDir.resolve(FILE_NAME);
-        WorldWrapOptions loaded;
-        if (Files.exists(file)) {
-            loaded = read(file);
-        } else {
+        WorldWrapOptions loaded = findSaved(worldDir, brandNew || pendingNewWorld != null);
+        if (loaded == null) {
             WorldWrapOptions pending = pendingNewWorld;
             if (pending != null) {
                 loaded = pending;
@@ -88,8 +92,8 @@ public final class WorldWrapState {
             if (loaded.overworld() != null) {
                 loaded = setup.finish(loaded);
             }
-            write(file, loaded);
         }
+        save(worldDir, loaded);
         pendingNewWorld = null;
         options = loaded;
         active = Map.copyOf(loaded.byDimension());
@@ -101,23 +105,105 @@ public final class WorldWrapState {
         options = WorldWrapOptions.NONE;
     }
 
-    private static WorldWrapOptions read(Path file) {
-        try (Reader reader = Files.newBufferedReader(file)) {
-            return WorldWrapOptions.fromJson(GSON.fromJson(reader, JsonObject.class));
-        } catch (IOException | RuntimeException e) {
-            SeamlessWorldWrap.LOG.error("Couldn't read {}; world wrap is off for this session", file, e);
-            return WorldWrapOptions.NONE;
+    /** True if this world's settings can't be used, so opening the world would fail. */
+    public static boolean isDamaged(Path worldDir) {
+        try {
+            findSaved(worldDir, false);
+            return false;
+        } catch (IllegalStateException e) {
+            SeamlessWorldWrap.LOG.error(e.getMessage(), e.getCause());
+            return true;
         }
     }
 
-    private static void write(Path file, WorldWrapOptions value) {
+    /**
+     * The settings saved with a world, from whichever copy is whole. Null means it has none: a world
+     * from before the mod. A new world can't have a copy of its own yet, so it only looks at the file.
+     *
+     * @throws IllegalStateException if the world has settings, but no whole copy of them
+     */
+    @Nullable
+    public static WorldWrapOptions findSaved(Path worldDir, boolean newWorld) {
+        Path file = worldDir.resolve(FILE_NAME);
+        Path copy = worldDir.resolve(COPY_NAME);
+        boolean hasCopy = !newWorld && Files.exists(copy);
+        if (!Files.exists(file) && !hasCopy) {
+            return null;
+        }
+        try {
+            return read(file);
+        } catch (IllegalStateException damaged) {
+            if (!hasCopy) {
+                throw damaged;
+            }
+            WorldWrapOptions fromCopy;
+            try {
+                fromCopy = read(copy);
+            } catch (IllegalStateException copyDamaged) {
+                damaged.addSuppressed(copyDamaged);
+                throw damaged;
+            }
+            SeamlessWorldWrap.LOG.warn("{} is missing or damaged, using the copy in {}", file, copy);
+            return fromCopy;
+        }
+    }
+
+    /** Saves both copies, or only the one that's missing, damaged or different. */
+    public static void save(Path worldDir, WorldWrapOptions value) {
+        for (String name : new String[]{FILE_NAME, COPY_NAME}) {
+            Path file = worldDir.resolve(name);
+            if (!holds(file, value)) {
+                write(file, value);
+            }
+        }
+    }
+
+    private static boolean holds(Path file, WorldWrapOptions value) {
+        try {
+            return Files.exists(file) && read(file).equals(value);
+        } catch (IllegalStateException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Never falls back to "off": a wrapped world opened without its settings would get new land past
+     * its edges and lose what connects them.
+     *
+     * @throws IllegalStateException if the file can't be read or isn't whole
+     */
+    public static WorldWrapOptions read(Path file) {
+        try (Reader reader = Files.newBufferedReader(file)) {
+            return WorldWrapOptions.fromJson(GSON.fromJson(reader, JsonElement.class).getAsJsonObject());
+        } catch (IOException | RuntimeException e) {
+            throw new IllegalStateException("This world's wrap settings are damaged, so it wasn't opened: without them the world "
+                    + "would be damaged too. Nothing was changed. Restore this file from a backup: " + file.toAbsolutePath(), e);
+        }
+    }
+
+    /**
+     * Writes a new file and then swaps it in, so a crash halfway leaves the old file or none, never half of one.
+     *
+     * @throws IllegalStateException if it can't be saved
+     */
+    public static void write(Path file, WorldWrapOptions value) {
+        Path unfinished = file.resolveSibling(FILE_NAME + ".tmp");
         try {
             Files.createDirectories(file.getParent());
-            try (Writer writer = Files.newBufferedWriter(file)) {
-                GSON.toJson(value.toJson(), writer);
+            try (FileChannel channel = FileChannel.open(unfinished, StandardOpenOption.CREATE, StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING)) {
+                ByteBuffer bytes = StandardCharsets.UTF_8.encode(GSON.toJson(value.toJson()));
+                while (bytes.hasRemaining()) {
+                    channel.write(bytes);
+                }
+                channel.force(true);
+            }
+            try {
+                Files.move(unfinished, file, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException e) {
+                Files.move(unfinished, file, StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (IOException e) {
-            SeamlessWorldWrap.LOG.error("Couldn't save {}", file, e);
+            throw new IllegalStateException("Couldn't save this world's wrap settings, so it wasn't opened: " + file.toAbsolutePath(), e);
         }
     }
 }

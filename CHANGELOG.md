@@ -19,6 +19,8 @@
 - Fixed: no mobs spawned and no crops grew just across an edge from you.
 - Fixed: a portal just across an edge wasn't found, so a second one was built.
 - Fixed: a server could get stuck while closing.
+- Fixed: a wrapped world whose settings file was lost or damaged opened with wrapping off. Worlds now keep a second copy and
+  repair the file from it. If both are damaged, the world isn't opened and you're told which file to restore.
 - Fixed: mobs placed just past an edge with a spawn egg were frozen.
 - Fixed: explosions, creepers included, didn't hurt or push anything across an edge.
 - Fixed: endermen ignored a stare from across an edge and teleported the wrong way.

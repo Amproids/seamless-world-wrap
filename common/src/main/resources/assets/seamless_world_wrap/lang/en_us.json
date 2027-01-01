@@ -17,5 +17,7 @@
   "seamless_world_wrap.end_mode.same": "Same as Overworld",
   "seamless_world_wrap.end_mode.custom": "Custom",
   "seamless_world_wrap.end_mode.off": "Don't wrap",
+  "seamless_world_wrap.damaged.title": "This world can't be opened",
+  "seamless_world_wrap.damaged.description": "Its world wrap settings are damaged. Opening it without them would damage the world too, so nothing was changed.\n\nRestore this file from a backup: saves/%s/%s",
   "seamless_world_wrap.note": "Turn both Overworld switches off for a normal world. If only one is on, the other direction ends at a world border. The Nether wraps in the same directions as the Overworld. A chunk is 16 blocks. The world is centered on 0, 0."
 }
